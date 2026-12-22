@@ -63,6 +63,14 @@ li:hover{background:#eaf6ed;transform:translateX(4px)}
 li small{color:#7b8c80}
 @keyframes breathe{from{transform:scaleY(.75);opacity:.7}to{transform:scaleY(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+@keyframes entrance{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+header,section,aside,.history,ol{animation:entrance .75s both cubic-bezier(.2,.7,.2,1)}
+section{animation-delay:.1s}aside{animation-delay:.2s}.history{animation-delay:.3s}ol{animation-delay:.4s}
+#blur{transform:translate3d(0,var(--parallax,0px),0)}
+#wave{transform:translate3d(0,var(--wave-shift,0px),0)}
+}
 </style>
 <header><b><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v5m6-11v16m7-21v26m7-18v11m6-8v4"/></svg>Andrew’s Stats</b><a href="https://stats.fm/ithinkimandrewc">View stats.fm ↗</a></header>
 <main>
@@ -73,6 +81,20 @@ li small{color:#7b8c80}
 <ol id="list">Loading history…</ol>
 <script>
 const $=id=>document.getElementById(id)
+
+const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
+let parallaxPending=false
+function updateParallax(){
+ parallaxPending=false
+ if(motionPreference.matches){document.documentElement.style.removeProperty('--parallax');document.documentElement.style.removeProperty('--wave-shift');return}
+ const shift=Math.min(window.scrollY,500)
+ document.documentElement.style.setProperty('--parallax',`${shift*.18}px`)
+ document.documentElement.style.setProperty('--wave-shift',`${shift*-.035}px`)
+}
+window.addEventListener('scroll',()=>{if(!parallaxPending){parallaxPending=true;requestAnimationFrame(updateParallax)}},{passive:true})
+motionPreference.addEventListener('change',updateParallax)
+updateParallax()
+
 for(let n=0;n<38;n++){
  const bar=document.createElement('i')
  bar.style.height=10+85*Math.abs(Math.sin(n*.28)*Math.cos(n*.69))+'%'
@@ -146,4 +168,5 @@ for(const [fn,delay] of [[current,20000],[historyList,60000],[genres,900000],[ti
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){current();historyList()}})
 </script>
 </html>
+
 
