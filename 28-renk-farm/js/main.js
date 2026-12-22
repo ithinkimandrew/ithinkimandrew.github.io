@@ -713,7 +713,7 @@
 
   pwForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    if (pwInput.value === "imgay") {
+    if (pwInput.value === "imomarbutgay") {
       pwError.textContent = "";
       beginExperience();
     } else {
