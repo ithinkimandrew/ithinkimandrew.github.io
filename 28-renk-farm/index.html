@@ -17,7 +17,12 @@
     <div class="meme-text meme-bottom">Bottom text</div>
   </div>
   <div id="sound-prompt">
-    <div class="sound-text">click anywhere to start song</div>
+    <div class="sound-text">enter password to start song</div>
+    <form id="pw-form" class="pw-form" autocomplete="off">
+      <input id="pw-input" type="password" placeholder="password" autofocus />
+      <button id="pw-submit" type="submit">start</button>
+    </form>
+    <div id="pw-error" class="pw-error"></div>
   </div>
   <div id="cut-flash"></div>
   <div id="scare-vignette"></div>

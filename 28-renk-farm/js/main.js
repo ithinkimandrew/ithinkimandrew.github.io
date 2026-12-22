@@ -12,6 +12,9 @@
   const memeTopEl = memeOverlay.querySelector(".meme-top");
   const memeBottomEl = memeOverlay.querySelector(".meme-bottom");
   const soundPrompt = document.getElementById("sound-prompt");
+  const pwForm = document.getElementById("pw-form");
+  const pwInput = document.getElementById("pw-input");
+  const pwError = document.getElementById("pw-error");
   const cutFlash = document.getElementById("cut-flash");
   const scareVignette = document.getElementById("scare-vignette");
   const omarJumpscare = document.getElementById("omar-jumpscare");
@@ -642,7 +645,6 @@
 
   window.addEventListener("keydown", (e) => {
     keys[e.code] = true;
-    if (phase === "wait") beginExperience();
   });
   window.addEventListener("keyup", (e) => {
     keys[e.code] = false;
@@ -681,10 +683,6 @@
 
   // Touch look support
   renderer.domElement.addEventListener("touchstart", (e) => {
-    if (phase === "wait") {
-      beginExperience();
-      return;
-    }
     if (phase === "walk" && e.touches.length === 1) {
       prevMouseX = e.touches[0].clientX;
       prevMouseY = e.touches[0].clientY;
@@ -713,7 +711,17 @@
     startTime = performance.now() / 1000;
   }
 
-  soundPrompt.addEventListener("click", beginExperience, { once: true });
+  pwForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (pwInput.value === "imgay") {
+      pwError.textContent = "";
+      beginExperience();
+    } else {
+      pwError.textContent = "wrong password";
+      pwInput.value = "";
+      pwInput.focus();
+    }
+  });
 
   const lookTarget = new THREE.Vector3();
 
