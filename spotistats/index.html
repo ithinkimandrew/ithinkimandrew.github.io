@@ -72,17 +72,13 @@ section{animation-delay:.1s}aside{animation-delay:.2s}.history{animation-delay:.
 #wave{transform:translate3d(0,var(--wave-shift,0px),0)}
 }
 
-#visualizer{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.38;transition:opacity 1s}
-#visualizer::before{content:'';position:absolute;inset:-20%;background:radial-gradient(ellipse at 15% 30%,hsla(var(--hue,145),75%,65%,.45),transparent 45%),radial-gradient(ellipse at 85% 70%,hsla(var(--hue2,110),70%,70%,.4),transparent 46%);filter:blur(35px);animation:drift 14s ease-in-out infinite alternate;animation-play-state:paused}
-#visualizer .bars{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-around;height:46vh;gap:1vw;mask-image:linear-gradient(transparent,#000)}
-#visualizer .bars span{flex:1;height:var(--height);border-radius:100px 100px 0 0;background:linear-gradient(to top,hsla(var(--hue,145),70%,45%,.3),transparent);transform-origin:bottom;animation:visualBeat var(--speed) ease-in-out infinite alternate;animation-delay:var(--delay);animation-play-state:paused}
-body.is-playing #visualizer{opacity:.75}
-body.is-playing #visualizer::before,body.is-playing #visualizer .bars span{animation-play-state:running}
-@keyframes visualBeat{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
-@keyframes drift{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.08)}}
-@media(prefers-reduced-motion:reduce){#visualizer::before,#visualizer .bars span{animation:none!important}}
+#visualizer{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.74;transition:opacity .8s;background:radial-gradient(ellipse at 50% 54%,#f5f8f4 8%,#eff6ef 66%,#e5f2e8)}
+#visualizer canvas{width:100%;height:100%;display:block}
+body.is-playing #visualizer{opacity:1}
+@media(max-width:600px){#visualizer{opacity:.55}}
+ol{background:#f5f8f4cc;border-radius:18px;padding:0 12px}
 </style>
-<div id="visualizer" aria-hidden="true"><div class="bars"></div></div>
+<div id="visualizer" aria-hidden="true"><canvas></canvas></div>
 <header><b><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v5m6-11v16m7-21v26m7-18v11m6-8v4"/></svg>Andrew’s Stats</b><a href="https://stats.fm/ithinkimandrewc">View stats.fm ↗</a></header>
 <main>
 <section><div id="blur"></div><img id="cover" alt=""><article><label id="state">Checking playback</label><h1 id="song"></h1><p id="artist"></p><div id="meter" hidden><progress aria-label="Track progress"></progress><div class="line"><small id="elapsed"></small><small id="total"></small></div></div></article></section>
@@ -93,15 +89,46 @@ body.is-playing #visualizer::before,body.is-playing #visualizer .bars span{anima
 <script>
 const $=id=>document.getElementById(id)
 
-const visualBars=document.querySelector('#visualizer .bars')
-for(let n=0;n<32;n++){
- const bar=document.createElement('span')
- bar.style.setProperty('--height',`${25+65*Math.abs(Math.sin(n*1.7))}%`)
- bar.style.setProperty('--speed',`${1.1+(n%7)*.17}s`)
- bar.style.setProperty('--delay',`${-n*.13}s`)
- visualBars.append(bar)
+const canvas=document.querySelector('#visualizer canvas'),ctx=canvas.getContext('2d',{alpha:true})
+let cw=0,ch=0,dpr=1,phase=0,trackSeed=0,progressSignal=0,frame=0
+const resizeCanvas=()=>{dpr=Math.min(devicePixelRatio||1,1.5);cw=innerWidth;ch=innerHeight;canvas.width=cw*dpr;canvas.height=ch*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+function refreshWaves(){
+ cancelAnimationFrame(frame)
+ frame=requestAnimationFrame(waveFrame)
 }
-const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
+function waveFrame(now){
+ if(document.hidden)return
+ const moving=!motionPreference.matches&&document.body.classList.contains('is-playing')
+ if(moving)phase=now*.00058
+ ctx.clearRect(0,0,cw,ch)
+ const count=cw<650?16:30
+ for(let side of [-1,1]){
+  const gradient=ctx.createLinearGradient(0,0,cw,0)
+  const hue=138+trackSeed%26
+  gradient.addColorStop(0,'hsla('+hue+',80%,40%,.39)')
+  gradient.addColorStop(.5,'rgba(16,175,106,.065)')
+  gradient.addColorStop(1,'hsla('+(hue+23)+',85%,36%,.36)')
+  ctx.strokeStyle=gradient
+  for(let j=0;j<count;j++){
+   const k=j/count,t=phase+side*k*1.4+trackSeed%7+progressSignal*2
+   ctx.beginPath()
+   for(let x=0;x<cw+8;x+=6){
+    const u=x/cw,edge=Math.pow(Math.abs(2*u-1),1.6)
+    const y=ch*(.5+side*(.24+.13*k)+(.055+.135*edge)*Math.sin(7*u+t)+.055*Math.cos(13*u-t*.7+side)+.025*Math.sin(18*u+k*4+phase))
+    ctx.lineTo(x,y)
+   }
+   ctx.lineWidth=.9
+   ctx.stroke()
+  }
+ }
+ if(moving)frame=requestAnimationFrame(waveFrame)
+}
+resizeCanvas()
+refreshWaves()
+addEventListener('resize',()=>{resizeCanvas();refreshWaves()})
+document.addEventListener('visibilitychange',refreshWaves)
+motionPreference.addEventListener('change',refreshWaves)
 let parallaxPending=false
 function updateParallax(){
  parallaxPending=false
@@ -135,8 +162,11 @@ function tick(){
  $('elapsed').textContent=clock(pos)
 }
 function show(t,status){
+ refreshWaves()
  document.body.classList.toggle('is-playing',!!playing?.isPlaying)
  if(t){
+  trackSeed=Array.from(String(t.id||t.name)).reduce((n,c)=>n+c.charCodeAt(0),0)%97
+  progressSignal=playing?.progressMs?playing.progressMs/Math.max(1,t.durationMs):0
   const hue=110+Array.from(String(t.id||t.name)).reduce((n,c)=>n+c.charCodeAt(0),0)%80
   document.documentElement.style.setProperty('--hue',hue)
   document.documentElement.style.setProperty('--hue2',(hue+45)%360)
