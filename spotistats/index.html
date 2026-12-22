@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spotistats · Andrew</title>
+<title>Andrew’s Stats</title>
 <style>
 *{box-sizing:border-box}
 body{margin:auto;max-width:1110px;padding:0 5% 60px;background:#0c0d10;color:#faf9ff;font:15px Arial,sans-serif;color-scheme:dark}
@@ -41,8 +41,30 @@ li p{font-size:13px;margin-top:5px}
 li small{width:20px;color:#93919f}
 time{text-align:right;line-height:1.55;white-space:nowrap}
 @media(max-width:800px){main{grid-template-columns:1fr}aside{display:block;padding:21px}#wave{position:absolute;right:6%;top:12%;width:28%;gap:2px}h3{max-width:65%}section{padding:20px;gap:16px}li{gap:10px}li small{display:none}header{padding:24px 0}a{padding:11px 14px;font-size:13px}.history{margin-top:32px}.history span{letter-spacing:0}h2{font-size:21px}}
+
+/* Light Spotify-inspired palette */
+body{background:#f5f8f4;color:#17231b;color-scheme:light;font-family:Inter,system-ui,sans-serif}
+svg{color:#168a43}
+a{background:#1ed760;color:#102316;transition:transform .2s,background .2s,box-shadow .2s}
+a:hover{background:#48e77c;transform:translateY(-2px);box-shadow:0 8px 20px #168a4330}
+a:focus-visible{outline:3px solid #137b38;outline-offset:4px}
+section,aside{border-color:#dbe9dd;background:#fff;box-shadow:0 12px 35px #224d2810}
+#blur{opacity:.1}
+img{background:#e6eee6}
+label,.line span{color:#237844}
+.live{color:#087d35}
+p,time,small{color:#64736a}
+progress{accent-color:#1db954}
+aside{background:linear-gradient(145deg,#d8f7df,#f1fbef)}
+i{background:#1db954;transform-origin:center;animation:breathe 3s ease-in-out infinite alternate}
+i:nth-child(3n){animation-delay:-1s}i:nth-child(4n){animation-delay:-2s}
+li{border-color:#dce8df;transition:background .2s,transform .2s}
+li:hover{background:#eaf6ed;transform:translateX(4px)}
+li small{color:#7b8c80}
+@keyframes breathe{from{transform:scaleY(.75);opacity:.7}to{transform:scaleY(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<header><b><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v5m6-11v16m7-21v26m7-18v11m6-8v4"/></svg>Spotistats</b><a href="https://stats.fm/ithinkimandrewc">View stats.fm ↗</a></header>
+<header><b><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v5m6-11v16m7-21v26m7-18v11m6-8v4"/></svg>Andrew’s Stats</b><a href="https://stats.fm/ithinkimandrewc">View stats.fm ↗</a></header>
 <main>
 <section><div id="blur"></div><img id="cover" alt=""><article><label id="state">Checking playback</label><h1 id="song"></h1><p id="artist"></p><div id="meter" hidden><progress aria-label="Track progress"></progress><div class="line"><small id="elapsed"></small><small id="total"></small></div></div></article></section>
 <aside><label>Top genre</label><h3 id="genre">…</h3><p>Last 4 weeks</p><div id="wave" aria-hidden="true"></div></aside>
@@ -124,3 +146,4 @@ for(const [fn,delay] of [[current,20000],[historyList,60000],[genres,900000],[ti
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){current();historyList()}})
 </script>
 </html>
+
