@@ -28,6 +28,79 @@ canvas {
   height: 100%;
 }
 
+/* Flying Meme Text & Chaos Images Layer */
+#fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 13;
+}
+
+.fly-item {
+  position: absolute;
+  will-change: transform, opacity;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fly-text {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px #000000;
+  text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 0 6px 18px rgba(0, 0, 0, 0.8);
+}
+
+.fly-img {
+  width: 150px;
+  height: auto;
+  border-radius: 8px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7);
+}
+
+#omar-jumpscare {
+  position: fixed;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  z-index: 24;
+  opacity: 0;
+  pointer-events: none;
+  filter: contrast(145%) saturate(135%);
+}
+
+/* Cinematic Letterbox Bars during the 21s Edit */
+.letterbox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 8vh;
+  background: #000000;
+  z-index: 11;
+  pointer-events: none;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#letterbox-top {
+  top: 0;
+}
+
+#letterbox-bottom {
+  bottom: 0;
+}
+
+#letterbox-top.open {
+  transform: translateY(-100%);
+}
+
+#letterbox-bottom.open {
+  transform: translateY(100%);
+}
+
 /* Classic Meme Text Overlay */
 #meme-overlay {
   position: fixed;

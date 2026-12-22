@@ -1,8 +1,16 @@
 window.RenkFarm = window.RenkFarm || {};
 
 window.RenkFarm.Audio = (() => {
+  const SONG_PATH = encodeURI(
+    "assets/X-COOL! (Tiktok Vers Best Part!) - tienanh109, HDN & MC K3[Edit Audio].mp3"
+  );
+
   let audioCtx = null;
   let masterGain = null;
+  let songEl = null;
+  let analyser = null;
+  let freqData = null;
+  let fadeRaf = null;
 
   function makeDistortionCurve(amount = 80) {
     const n = 44100;
@@ -16,9 +24,7 @@ window.RenkFarm.Audio = (() => {
 
   function init() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-
-    if (!audioCtx) {
+    if (AudioContext && !audioCtx) {
       audioCtx = new AudioContext();
       const compressor = audioCtx.createDynamicsCompressor();
       compressor.threshold.setValueAtTime(-8, audioCtx.currentTime);
@@ -33,104 +39,90 @@ window.RenkFarm.Audio = (() => {
       compressor.connect(audioCtx.destination);
     }
 
-    if (audioCtx.state === "suspended") {
-      return audioCtx.resume().then(() => audioCtx.state === "running").catch(() => false);
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
     }
-    return Promise.resolve(audioCtx.state === "running");
-  }
 
-  function isRunning() {
-    return !!audioCtx && audioCtx.state === "running";
-  }
+    if (!songEl) {
+      songEl = new Audio(SONG_PATH);
+      songEl.loop = true;
+      songEl.volume = 1.0;
 
-  // Unlock audio automatically on any user gesture if browser blocked autoplay
-  ["pointerdown", "keydown", "touchstart"].forEach((evt) => {
-    window.addEventListener(
-      evt,
-      () => {
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
+      // Attach live FFT analyser on http/https (avoid file:// CORS media element tainting)
+      if (audioCtx && location.protocol !== "file:") {
+        try {
+          const src = audioCtx.createMediaElementSource(songEl);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.72;
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          src.connect(analyser);
+          analyser.connect(audioCtx.destination);
+        } catch (_) {
+          analyser = null;
         }
-      },
-      { once: true, passive: true }
-    );
-  });
-
-  function playMontageCutSFX(isBigDrop = false) {
-    if (!audioCtx || audioCtx.state !== "running") return;
-    const now = audioCtx.currentTime;
-
-    // 1. Whoosh / Whip-pan noise sweep
-    const dur = 0.24;
-    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+      }
     }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buf;
-
-    const bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(400, now);
-    bp.frequency.exponentialRampToValueAtTime(2400, now + dur);
-    bp.Q.setValueAtTime(1.8, now);
-
-    const nGain = audioCtx.createGain();
-    nGain.gain.setValueAtTime(0.28, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    noise.connect(bp);
-    bp.connect(nGain);
-    nGain.connect(masterGain);
-    noise.start(now);
-
-    // 2. Punchy Bass Hit on edit cut
-    const bass = audioCtx.createOscillator();
-    const bGain = audioCtx.createGain();
-    bass.type = "sine";
-    bass.frequency.setValueAtTime(isBigDrop ? 130 : 95, now);
-    bass.frequency.exponentialRampToValueAtTime(38, now + 0.28);
-    bGain.gain.setValueAtTime(isBigDrop ? 0.55 : 0.36, now);
-    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-    bass.connect(bGain);
-    bGain.connect(masterGain);
-    bass.start(now);
-    bass.stop(now + 0.34);
-
-    // 3. Crisp camera shutter click
-    const click = audioCtx.createOscillator();
-    const cGain = audioCtx.createGain();
-    click.type = "triangle";
-    click.frequency.setValueAtTime(1850, now);
-    click.frequency.exponentialRampToValueAtTime(420, now + 0.035);
-    cGain.gain.setValueAtTime(0.18, now);
-    cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-    click.connect(cGain);
-    cGain.connect(masterGain);
-    click.start(now);
-    click.stop(now + 0.045);
   }
 
-  function playMorningBirdChirp() {
-    if (!audioCtx || audioCtx.state !== "running") return;
-    const now = audioCtx.currentTime;
-    const base = 2400 + Math.random() * 1100;
-    [0, 0.11].forEach((offset) => {
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(base, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.38, now + offset + 0.06);
-      osc.frequency.exponentialRampToValueAtTime(base * 0.95, now + offset + 0.09);
-      g.gain.setValueAtTime(0.001, now + offset);
-      g.gain.linearRampToValueAtTime(0.055, now + offset + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.095);
-      osc.connect(g);
-      g.connect(masterGain);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.1);
-    });
+  const SONG_START_OFFSET = 47.8; // Start right at the violent heavy beat drop
+
+  function startSong() {
+    init();
+    if (!songEl) return;
+    songEl.currentTime = SONG_START_OFFSET;
+    songEl.volume = 1.0;
+    songEl.play().catch(() => {});
+  }
+
+  function getSongTime(fallbackElapsed) {
+    if (songEl && !songEl.paused && songEl.currentTime >= SONG_START_OFFSET) {
+      return songEl.currentTime - SONG_START_OFFSET;
+    }
+    return fallbackElapsed;
+  }
+
+  function fadeSongTo(targetVol, durationSec = 1.6) {
+    if (!songEl) return;
+    if (fadeRaf) cancelAnimationFrame(fadeRaf);
+    const startVol = songEl.volume;
+    const t0 = performance.now();
+    const durMs = durationSec * 1000;
+
+    function step(now) {
+      const p = Math.min(1, (now - t0) / durMs);
+      songEl.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * p));
+      if (p < 1) {
+        fadeRaf = requestAnimationFrame(step);
+      }
+    }
+    fadeRaf = requestAnimationFrame(step);
+  }
+
+  function stopSong() {
+    if (fadeRaf) cancelAnimationFrame(fadeRaf);
+    if (songEl) {
+      songEl.pause();
+    }
+  }
+
+  /**
+   * Returns 0..1 bass/beat energy for live FOV zoom pumps & visual punch.
+   */
+  function getBeatEnergy(t) {
+    if (analyser && freqData) {
+      analyser.getByteFrequencyData(freqData);
+      // Average sub-bass & kick bins (0..8)
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += freqData[i];
+      const norm = sum / (9 * 255);
+      return Math.pow(Math.max(0, (norm - 0.35) / 0.65), 1.6);
+    }
+
+    // Precision beat-grid fallback for file:// playback (~128 BPM violent drop = 0.468s/beat)
+    const beatLen = 0.468;
+    const phase = (t % beatLen) / beatLen;
+    return Math.exp(-phase * 5.2);
   }
 
   function playFootstep() {
@@ -151,7 +143,7 @@ window.RenkFarm.Audio = (() => {
     filter.Q.setValueAtTime(1.3, now);
 
     const g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.28, now);
+    g.gain.setValueAtTime(0.3, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     src.connect(filter);
     filter.connect(g);
@@ -259,9 +251,11 @@ window.RenkFarm.Audio = (() => {
 
   return {
     init,
-    isRunning,
-    playMontageCutSFX,
-    playMorningBirdChirp,
+    startSong,
+    getSongTime,
+    fadeSongTo,
+    stopSong,
+    getBeatEnergy,
     playFootstep,
     playExtremeJumpscare
   };
