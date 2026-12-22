@@ -37,6 +37,17 @@ canvas {
   z-index: 13;
 }
 
+#photo-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 14;
+}
+
 .fly-item {
   position: absolute;
   will-change: transform, opacity;
@@ -54,11 +65,12 @@ canvas {
 }
 
 .fly-img {
-  width: 150px;
-  height: auto;
-  border-radius: 8px;
-  border: 3px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7);
+  width: min(320px, 42vw);
+  max-height: 44vh;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
 }
 
 #omar-jumpscare {
@@ -159,6 +171,21 @@ canvas {
     3px -3px 0 #000,
     -3px 3px 0 #000,
     0 4px 12px rgba(0, 0, 0, 0.75);
+  transition: transform 0.14s cubic-bezier(0.2, 1.6, 0.4, 1), color 0.1s linear;
+}
+
+.mlg-hitmarker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "Arial Black", sans-serif;
+  font-size: 68px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 0 12px #ff0000, 2px 2px 0 #000;
+  pointer-events: none;
+  z-index: 15;
 }
 
 /* Montage Cut Flash & Horror Overlays */

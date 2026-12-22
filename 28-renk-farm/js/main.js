@@ -5,9 +5,12 @@
   // DOM References
   const container = document.getElementById("canvas-container");
   const fxLayer = document.getElementById("fx-layer");
+  const photoStage = document.getElementById("photo-stage");
   const letterboxTop = document.getElementById("letterbox-top");
   const letterboxBottom = document.getElementById("letterbox-bottom");
   const memeOverlay = document.getElementById("meme-overlay");
+  const memeTopEl = memeOverlay.querySelector(".meme-top");
+  const memeBottomEl = memeOverlay.querySelector(".meme-bottom");
   const soundPrompt = document.getElementById("sound-prompt");
   const cutFlash = document.getElementById("cut-flash");
   const scareVignette = document.getElementById("scare-vignette");
@@ -80,94 +83,536 @@
     img.src = src;
   });
 
-  const chaosPhrases = [
-    "MIDDLE CLASS??",
-    "$1.56M CRIB",
-    "28 RENK FARM",
-    "OMAR HOUSE",
-    "4 BED 3.5 BATH",
-    "BRICK MANSION",
-    "NO WAY BRO",
-    "NJ SUBURBS",
-    "HUMBLE HOME",
-    "3,856 SQ FT"
+  // Procedural Santa Clause stickers for the Christmas Jumpscare swarm
+  function makeSantaSticker(emoji, label) {
+    const c = document.createElement("canvas");
+    c.width = 220;
+    c.height = 220;
+    const ctx = c.getContext("2d");
+    ctx.font = "130px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(emoji, 110, 96);
+    if (label) {
+      ctx.font = "900 28px Impact, sans-serif";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 6;
+      ctx.strokeText(label, 110, 186);
+      ctx.fillStyle = "#ff1744";
+      ctx.fillText(label, 110, 186);
+    }
+    return c.toDataURL();
+  }
+
+  const santaImages = [
+    makeSantaSticker("🎅", "HO HO HO"),
+    makeSantaSticker("🎅", "MERRY XMAS"),
+    makeSantaSticker("🎅", ""),
+    makeSantaSticker("🛷", "")
   ];
 
-  const chaosColors = ["#ffffff", "#ffeb3b", "#00e5ff", "#ff4081", "#76ff03"];
+  let lastSantaBurst = 0;
 
-  function spawnFlyingChaos(count = 3) {
+  function spawnSantaSwarm(count = 10) {
     for (let i = 0; i < count; i++) {
-      const isImg = Math.random() < 0.52;
-      const el = document.createElement(isImg ? "img" : "div");
-      el.className = `fly-item ${isImg ? "fly-img" : "fly-text"}`;
-
-      if (isImg) {
-        el.src = chaosImages[Math.floor(Math.random() * chaosImages.length)];
-        el.style.width = `${120 + Math.random() * 110}px`;
-      } else {
-        el.textContent = chaosPhrases[Math.floor(Math.random() * chaosPhrases.length)];
-        el.style.fontSize = `${24 + Math.random() * 28}px`;
-        el.style.color = chaosColors[Math.floor(Math.random() * chaosColors.length)];
-      }
-
-      const fromLeft = Math.random() < 0.5;
-      const startX = fromLeft ? -18 : 108;
-      const endX = fromLeft ? 112 : -22;
-      const startY = 12 + Math.random() * 72;
-      const endY = 10 + Math.random() * 76;
-      const rot0 = (Math.random() - 0.5) * 45;
-      const rot1 = rot0 + (Math.random() - 0.5) * 260;
-      const scale0 = 0.75 + Math.random() * 0.5;
-      const scale1 = 0.95 + Math.random() * 0.7;
-      const dur = 2200 + Math.random() * 1400;
-
+      const el = document.createElement("img");
+      el.className = "fly-item";
+      el.src = santaImages[Math.floor(Math.random() * santaImages.length)];
+      el.style.width = `${110 + Math.random() * 150}px`;
       el.style.left = "0";
       el.style.top = "0";
+      el.style.zIndex = "26";
       fxLayer.appendChild(el);
+
+      const angle = Math.random() * Math.PI * 2;
+      const startX = 50 + Math.cos(angle) * -75;
+      const startY = 50 + Math.sin(angle) * -75;
+      const endX = 50 + Math.cos(angle) * 85;
+      const endY = 50 + Math.sin(angle) * 85;
+      const rot0 = (Math.random() - 0.5) * 90;
+      const rot1 = rot0 + (Math.random() - 0.5) * 720;
 
       const anim = el.animate(
         [
-          {
-            transform: `translate(${startX}vw, ${startY}vh) rotate(${rot0}deg) scale(${scale0})`,
-            opacity: 0.95
-          },
-          {
-            transform: `translate(${endX}vw, ${endY}vh) rotate(${rot1}deg) scale(${scale1})`,
-            opacity: 0.9
-          }
+          { transform: `translate(${startX}vw, ${startY}vh) rotate(${rot0}deg) scale(0.4)`, opacity: 1 },
+          { transform: `translate(${endX}vw, ${endY}vh) rotate(${rot1}deg) scale(1.6)`, opacity: 0.95 }
         ],
-        { duration: dur, easing: "linear", fill: "forwards" }
+        { duration: 650 + Math.random() * 450, easing: "linear", fill: "forwards" }
       );
       anim.onfinish = () => el.remove();
     }
   }
+  function drawRedCircle(ctx, cx, cy, rx, ry, rot = -0.08) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.strokeStyle = "#ff1744";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(3, -2, rx * 1.04, ry * 0.94, 0.06, 0.2, Math.PI * 2 + 0.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRedArrow(ctx, x1, y1, x2, y2) {
+    ctx.save();
+    ctx.strokeStyle = "#ff1744";
+    ctx.fillStyle = "#ff1744";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - 16 * Math.cos(ang - 0.45), y2 - 16 * Math.sin(ang - 0.45));
+    ctx.lineTo(x2 - 16 * Math.cos(ang + 0.45), y2 - 16 * Math.sin(ang + 0.45));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function initGraphCanvas(title, subtitle) {
+    const c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 400;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#0e131d";
+    ctx.fillRect(0, 0, 640, 400);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 634, 394);
+    ctx.fillStyle = "#ffeb3b";
+    ctx.font = "900 28px Impact, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(title, 28, 46);
+    ctx.fillStyle = "#9db4d4";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText(subtitle, 28, 72);
+    return { c, ctx };
+  }
+
+  function makeBarGraphDataUrl(title, subtitle, bars, footer) {
+    const { c, ctx } = initGraphCanvas(title, subtitle);
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1.5;
+    for (let y = 110; y <= 310; y += 50) {
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(612, y);
+      ctx.stroke();
+    }
+
+    const maxH = 190, baseY = 310, colW = 140, gap = 45, startX = 72;
+    bars.forEach((bar, i) => {
+      const bx = startX + i * (colW + gap);
+      const bh = bar.pct * maxH;
+      ctx.fillStyle = bar.color;
+      ctx.fillRect(bx, baseY - bh, colW, bh);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 22px Impact, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(bar.val, bx + colW / 2, baseY - bh - 10);
+      ctx.fillStyle = "#dce6f5";
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(bar.label, bx + colW / 2, baseY + 24);
+    });
+
+    ctx.fillStyle = "#ff4d5a";
+    ctx.font = "900 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(footer, 320, 374);
+
+    const bar3X = startX + 2 * (colW + gap) + colW / 2;
+    drawRedCircle(ctx, bar3X, baseY - bars[2].pct * maxH - 18, 56, 26, -0.07);
+    drawRedCircle(ctx, startX + colW / 2, baseY + 20, 62, 20, 0.06);
+    drawRedArrow(ctx, bar3X - 115, 130, bar3X - 50, 110);
+    return c.toDataURL();
+  }
+
+  function makeLineGraphDataUrl(title, subtitle, seriesA, seriesB, labels, footer) {
+    const { c, ctx } = initGraphCanvas(title, subtitle);
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1.5;
+    for (let y = 110; y <= 300; y += 47) {
+      ctx.beginPath();
+      ctx.moveTo(50, y);
+      ctx.lineTo(590, y);
+      ctx.stroke();
+    }
+
+    const drawSeries = (pts, color, label) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      pts.forEach((v, i) => {
+        const px = 70 + (i / (pts.length - 1)) * 500;
+        const py = 300 - v * 185;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      pts.forEach((v, i) => {
+        const px = 70 + (i / (pts.length - 1)) * 500;
+        const py = 300 - v * 185;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const lastX = 570;
+      const lastY = 300 - pts[pts.length - 1] * 185;
+      ctx.fillStyle = color;
+      ctx.font = "900 16px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(label, lastX - 12, lastY - 12);
+    };
+
+    drawSeries(seriesA.pts, seriesA.color, seriesA.label);
+    drawSeries(seriesB.pts, seriesB.color, seriesB.label);
+
+    ctx.fillStyle = "#dce6f5";
+    ctx.font = "bold 14px sans-serif";
+    ctx.textAlign = "center";
+    labels.forEach((lb, i) => {
+      const px = 70 + (i / (labels.length - 1)) * 500;
+      ctx.fillText(lb, px, 326);
+    });
+
+    ctx.fillStyle = "#ff4d5a";
+    ctx.font = "900 18px sans-serif";
+    ctx.fillText(footer, 320, 374);
+
+    drawRedCircle(ctx, 565, 300 - seriesB.pts[seriesB.pts.length - 1] * 185, 42, 32, -0.1);
+    drawRedCircle(ctx, 210, 323, 52, 18, 0.04);
+    drawRedArrow(ctx, 430, 150, 525, 122);
+    return c.toDataURL();
+  }
+
+  function makePieGraphDataUrl(title, subtitle, slices, footer) {
+    const { c, ctx } = initGraphCanvas(title, subtitle);
+    const cx = 210, cy = 225, r = 108;
+    let angle = -Math.PI / 2;
+    slices.forEach((sl) => {
+      const span = sl.pct * Math.PI * 2;
+      ctx.fillStyle = sl.color;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, angle, angle + span);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#0e131d";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      angle += span;
+    });
+
+    // Legend
+    slices.forEach((sl, i) => {
+      const ly = 150 + i * 54;
+      ctx.fillStyle = sl.color;
+      ctx.fillRect(365, ly, 22, 22);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 17px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${sl.label} (${Math.round(sl.pct * 100)}%)`, 398, ly + 17);
+    });
+
+    ctx.fillStyle = "#ff4d5a";
+    ctx.font = "900 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(footer, 320, 374);
+
+    drawRedCircle(ctx, 490, 162, 125, 24, -0.04);
+    drawRedCircle(ctx, cx + 40, cy - 35, 55, 45, 0.12);
+    drawRedArrow(ctx, 355, 290, 265, 240);
+    return c.toDataURL();
+  }
+
+  function makeScatterGraphDataUrl(title, subtitle, dots, footer) {
+    const { c, ctx } = initGraphCanvas(title, subtitle);
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(70, 105);
+    ctx.lineTo(70, 315);
+    ctx.lineTo(590, 315);
+    ctx.stroke();
+
+    dots.forEach((d) => {
+      const dx = 85 + d.x * 485;
+      const dy = 305 - d.y * 185;
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      ctx.arc(dx, dy, d.r, 0, Math.PI * 2);
+      ctx.fill();
+      if (d.label) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(d.label, dx, dy - d.r - 8);
+      }
+    });
+
+    ctx.fillStyle = "#9db4d4";
+    ctx.font = "bold 14px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SQUARE FOOTAGE / LUXURY INDEX  →", 330, 340);
+
+    ctx.fillStyle = "#ff4d5a";
+    ctx.font = "900 18px sans-serif";
+    ctx.fillText(footer, 320, 374);
+
+    const omarDot = dots[dots.length - 1];
+    const ox = 85 + omarDot.x * 485;
+    const oy = 305 - omarDot.y * 185;
+    drawRedCircle(ctx, ox, oy, 48, 38, -0.06);
+    drawRedCircle(ctx, 180, 275, 65, 35, 0.08);
+    drawRedArrow(ctx, ox - 110, oy + 50, ox - 32, oy + 12);
+    return c.toDataURL();
+  }
+
+  // 7 Completely Unique Graphs (Each Appears Only Once!)
+  const statGraphs = [
+    // 1. Vertical Bar Chart: Annual Income Needed
+    makeBarGraphDataUrl(
+      "ANNUAL INCOME NEEDED TO AFFORD",
+      "28 Renk Farm Dr vs. Actual Middle Class",
+      [
+        { label: "US Median", val: "$80K", pct: 0.21, color: "#4caf50" },
+        { label: "NJ Median", val: "$101K", pct: 0.27, color: "#29b6f6" },
+        { label: "Omar House", val: "$390K+", pct: 1.0, color: "#ff2a3c" }
+      ],
+      "VERDICT: 4.9x MEDIAN INCOME • NOT MIDDLE CLASS"
+    ),
+    // 2. Line Graph: Mortgage Payment vs. Middle Class Paycheck
+    makeLineGraphDataUrl(
+      "MONTHLY MORTGAGE VS. AVERAGE WAGE",
+      "2018 – 2026 Trend (Est. $9,800/mo @ 20% Down)",
+      { label: "Avg Middle Class Budget", color: "#4caf50", pts: [0.18, 0.20, 0.22, 0.23, 0.24] },
+      { label: "28 Renk Farm Mortgage", color: "#ff2a3c", pts: [0.42, 0.55, 0.72, 0.88, 1.0] },
+      ["2018", "2020", "2022", "2024", "2026"],
+      "THE LINES ARE NOT EVEN IN THE SAME STRATOSPHERE"
+    ),
+    // 3. Pie Chart: % of US Households That Can Afford This
+    makePieGraphDataUrl(
+      "US HOUSEHOLDS THAT CAN AFFORD $1.56M",
+      "Based on Standard 28% Debt-to-Income Rule",
+      [
+        { label: "Top 3% Earners", pct: 0.03, color: "#ffeb3b" },
+        { label: "Actual Middle Class (Can't)", pct: 0.97, color: "#29b6f6" }
+      ],
+      "97% OF AMERICA LOCKED OUT OF THE FRONT DOOR"
+    ),
+    // 4. Vertical Bar Chart: Home Price Comparison
+    makeBarGraphDataUrl(
+      "HOME PRICE COMPARISON",
+      "Sold Aug 17, 2026 • South Brunswick, NJ",
+      [
+        { label: "US Avg Home", val: "$420K", pct: 0.27, color: "#4caf50" },
+        { label: "NJ Avg Home", val: "$540K", pct: 0.35, color: "#29b6f6" },
+        { label: "28 Renk Farm", val: "$1.56M", pct: 1.0, color: "#ffab00" }
+      ],
+      "3.7x THE AVERAGE AMERICAN HOUSE"
+    ),
+    // 5. Scatter Plot: Price vs Square Footage Outlier
+    makeScatterGraphDataUrl(
+      "NEIGHBORHOOD PRICE VS. SIZE OUTLIER",
+      "Middlesex County Residential Listings",
+      [
+        { x: 0.15, y: 0.20, r: 9, color: "#4caf50" },
+        { x: 0.22, y: 0.26, r: 10, color: "#4caf50", label: "Middle Class" },
+        { x: 0.31, y: 0.28, r: 8, color: "#29b6f6" },
+        { x: 0.42, y: 0.38, r: 11, color: "#29b6f6" },
+        { x: 0.50, y: 0.44, r: 9, color: "#29b6f6" },
+        { x: 0.90, y: 0.94, r: 22, color: "#ff1744", label: "OMAR ($1.56M)" }
+      ],
+      "STATISTICALLY A MANSION • NO AI USED IN THIS"
+    ),
+    // 6. Line Graph: Property Tax & Upkeep Spike
+    makeLineGraphDataUrl(
+      "NJ PROPERTY TAX & UTILITY CURVE",
+      "Estimated Annual Ownership Cost ($28K+/yr Taxes)",
+      { label: "Regular Starter Home", color: "#29b6f6", pts: [0.15, 0.17, 0.19, 0.21, 0.22] },
+      { label: "28 Renk Farm Dr", color: "#ffab00", pts: [0.48, 0.62, 0.74, 0.86, 0.98] },
+      ["Yr 1", "Yr 2", "Yr 3", "Yr 4", "Yr 5"],
+      "PROPERTY TAX ALONE = A BRAND NEW CAR EVERY YEAR"
+    ),
+    // 7. Vertical Bar Chart: Square Footage & Specs
+    makeBarGraphDataUrl(
+      "SQUARE FOOTAGE & SPECS",
+      "4 Bedrooms • 3.5 Baths • 2-Car Garage",
+      [
+        { label: "US Avg", val: "2,100 sf", pct: 0.54, color: "#29b6f6" },
+        { label: "Middle Class", val: "2,250 sf", pct: 0.58, color: "#4caf50" },
+        { label: "28 Renk Farm", val: "3,856 sf", pct: 1.0, color: "#e040fb" }
+      ],
+      "SOURCE: REAL ESTATE MATH • NO AI USED IN THIS"
+    )
+  ];
+
+  const chaosPhrases = [
+    "NO AI USED IN THIS",
+    "NO AI USED IN THIS (100% REAL)",
+    "$1,560,000",
+    "3,856 SQ FT",
+    "4 BED • 3.5 BATH",
+    "28 RENK FARM DR",
+    "SOUTH BRUNSWICK, NJ",
+    "MIDDLE CLASS??"
+  ];
+
+  const mlgMemePairs = [
+    ['When the omar house is "Middle class"', "Bottom text"],
+    ["28 RENK FARM DR • NJ 08852", '3,856 SQ FT OF "MIDDLE CLASS"'],
+    ["SOLD FOR $1,560,000", "SOUTH BRUNSWICK TWP"],
+    ["4 BEDROOMS • 3.5 BATHS", "NO AI USED IN THIS"],
+    ["2-STORY BRICK COLONIAL", "MOM GET THE CAMERA"],
+    ["AUG 17, 2026 • $1.56M", "100% HUMBLE CRIB"],
+    ["2-CAR CARRIAGE GARAGE", "NO AI USED IN THIS"],
+    ['When the omar house is "Middle class"', "Bottom text"],
+    ["28 RENK FARM DR", "3,856 SQ FT"],
+    ['When the omar house is "Middle class"', "Bottom text"]
+  ];
+
+  function spawnHitmarker() {
+    const hm = document.createElement("div");
+    hm.className = "mlg-hitmarker";
+    hm.textContent = "✖";
+    hm.style.left = "50%";
+    hm.style.top = "50%";
+    fxLayer.appendChild(hm);
+    const anim = hm.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(0.6)", opacity: 0.9 },
+        { transform: "translate(-50%, -50%) scale(1.25)", opacity: 0 }
+      ],
+      { duration: 220, easing: "ease-out", fill: "forwards" }
+    );
+    anim.onfinish = () => hm.remove();
+  }
+
+  function updateMlgMemeText(shotIdx) {
+    const pair = mlgMemePairs[shotIdx % mlgMemePairs.length];
+    memeTopEl.textContent = pair[0];
+    memeBottomEl.textContent = pair[1];
+
+    const tilt = shotIdx % 2 === 0 ? 2.5 : -2.5;
+    memeTopEl.style.color = "#ffffff";
+    memeBottomEl.style.color = shotIdx % 3 === 0 ? "#ffeb3b" : "#ffffff";
+    memeTopEl.style.transform = `rotate(${tilt}deg) scale(1.06)`;
+    memeBottomEl.style.transform = `rotate(${-tilt}deg) scale(1.06)`;
+  }
+
+  function spawnFlyingChaos(shotIdx) {
+    // 1. Alternate prominently between stat graphs (odd shots) and Photos-1-001 (even shots)
+    photoStage.innerHTML = "";
+    const imgEl = document.createElement("img");
+    imgEl.className = "fly-img";
+    const isGraph = shotIdx % 2 === 1;
+    imgEl.src = isGraph
+      ? statGraphs[Math.floor(shotIdx / 2) % statGraphs.length]
+      : chaosImages[Math.floor(shotIdx / 2) % chaosImages.length];
+    if (isGraph) {
+      imgEl.style.width = "min(560px, 78vw)";
+      imgEl.style.maxHeight = "58vh";
+      imgEl.style.objectFit = "contain";
+      imgEl.style.border = "4px solid #ffeb3b";
+      imgEl.style.boxShadow = "0 0 36px rgba(255, 23, 68, 0.55), 0 18px 42px rgba(0, 0, 0, 0.85)";
+    }
+    photoStage.appendChild(imgEl);
+
+    const fromLeft = shotIdx % 2 === 0;
+    const enterX = fromLeft ? "-55vw" : "55vw";
+    const exitX = fromLeft ? "55vw" : "-55vw";
+    const tilt = fromLeft ? -2.5 : 2.5;
+
+    const imgAnim = imgEl.animate(
+      [
+        {
+          transform: `translateX(${enterX}) scale(0.65) rotate(${tilt * 3}deg)`,
+          opacity: 0,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)"
+        },
+        {
+          transform: `translateX(0px) scale(1.0) rotate(${tilt}deg)`,
+          opacity: 1,
+          offset: 0.16,
+          easing: "linear"
+        },
+        {
+          transform: `translateX(0px) scale(1.05) rotate(${-tilt * 0.5}deg)`,
+          opacity: 1,
+          offset: 0.84,
+          easing: "cubic-bezier(0.7, 0, 0.84, 0)"
+        },
+        {
+          transform: `translateX(${exitX}) scale(0.7) rotate(${-tilt * 3}deg)`,
+          opacity: 0
+        }
+      ],
+      { duration: 1380, fill: "forwards" }
+    );
+    imgAnim.onfinish = () => imgEl.remove();
+
+    // 2. Multiple readable flying strings at once (top/bottom/diagonal lanes + "NO AI USED IN THIS")
+    const stringCount = shotIdx % 2 === 0 ? 3 : 2;
+    const laneYs = [20, 74, 34];
+    for (let i = 0; i < stringCount; i++) {
+      const txtEl = document.createElement("div");
+      txtEl.className = "fly-item fly-text";
+      const isNoAi = i === 1 && shotIdx % 2 === 0;
+      txtEl.textContent = isNoAi
+        ? "NO AI USED IN THIS"
+        : chaosPhrases[(shotIdx * 2 + i) % chaosPhrases.length];
+      txtEl.style.fontSize = `${26 + (i % 2) * 8}px`;
+      txtEl.style.color = isNoAi ? "#ffeb3b" : i === 2 ? "#00e5ff" : "#ffffff";
+      txtEl.style.left = "0";
+      txtEl.style.top = "0";
+      fxLayer.appendChild(txtEl);
+
+      const dirLeft = (shotIdx + i) % 2 === 0;
+      const tStartX = dirLeft ? -26 : 106;
+      const tEndX = dirLeft ? 108 : -28;
+      const tY = laneYs[i] + (Math.random() - 0.5) * 8;
+      const tYEnd = tY + (Math.random() - 0.5) * 14;
+
+      const txtAnim = txtEl.animate(
+        [
+          { transform: `translate(${tStartX}vw, ${tY}vh) rotate(${dirLeft ? -6 : 6}deg)`, opacity: 0.96 },
+          { transform: `translate(${tEndX}vw, ${tYEnd}vh) rotate(${dirLeft ? 8 : -8}deg)`, opacity: 0.9 }
+        ],
+        { duration: 1550 + i * 220, easing: "linear", fill: "forwards" }
+      );
+      txtAnim.onfinish = () => txtEl.remove();
+    }
+  }
 
   // =========================================================
-  // 21-SECOND VIOLENT BEAT-SYNCED EDIT MONTAGE (22 Exaggerated Cuts)
+  // 21-SECOND SNAPPY BEAT-SYNCED EDIT MONTAGE (14 Shots @ 1.5s each)
   // =========================================================
   const montageShots = [
-    { start: 0.00, end: 0.95, flash: 0.85, rollStart: -0.32, rollEnd: 0.14, fovStart: 76, fovEnd: 38, camStart: [7.0, 0.8, 25.0], camEnd: [0.5, 2.2, 13.5], lookStart: [2.4, 1.4, 17.5], lookEnd: [0, 4.2, 0.0] },
-    { start: 0.95, end: 1.90, flash: 0.70, rollStart: 0.28, rollEnd: -0.18, fovStart: 36, fovEnd: 68, camStart: [-8.5, 1.4, 8.5], camEnd: [7.5, 5.8, 7.2], lookStart: [0, 3.5, 0.2], lookEnd: [0, 4.8, 0.0] },
-    { start: 1.90, end: 2.85, flash: 0.75, rollStart: -0.25, rollEnd: 0.22, fovStart: 66, fovEnd: 34, camStart: [16.5, 1.1, 14.0], camEnd: [10.6, 2.2, 4.2], lookStart: [10.6, 2.0, 1.2], lookEnd: [10.6, 2.2, 1.2] },
-    { start: 2.85, end: 3.80, flash: 0.65, rollStart: 0.24, rollEnd: -0.12, fovStart: 42, fovEnd: 66, camStart: [0, 6.2, 12.0], camEnd: [0, 5.2, 4.5], lookStart: [0, 5.2, 0.0], lookEnd: [0, 5.2, 0.0] },
-    { start: 3.80, end: 4.75, flash: 0.75, rollStart: -0.30, rollEnd: 0.10, fovStart: 68, fovEnd: 40, camStart: [-14.0, 1.4, 3.0], camEnd: [-11.5, 8.2, -3.5], lookStart: [-8.0, 5.5, -4.7], lookEnd: [-8.0, 8.5, -4.7] },
-    { start: 4.75, end: 5.70, flash: 0.65, rollStart: 0.22, rollEnd: -0.22, fovStart: 40, fovEnd: 70, camStart: [-10.0, 2.0, -18.5], camEnd: [9.0, 4.2, -16.5], lookStart: [-1.0, 2.5, -9.5], lookEnd: [0, 3.5, -9.0] },
-    { start: 5.70, end: 6.65, flash: 0.80, rollStart: -0.26, rollEnd: 0.16, fovStart: 72, fovEnd: 44, camStart: [14.0, 16.5, -8.0], camEnd: [-12.0, 14.0, 10.0], lookStart: [0, 5.0, -4.0], lookEnd: [0, 3.8, -2.0] },
-    { start: 6.65, end: 7.60, flash: 0.70, rollStart: 0.30, rollEnd: -0.05, fovStart: 35, fovEnd: 62, camStart: [3.8, 1.8, 6.5], camEnd: [0.4, 2.0, 2.8], lookStart: [0.8, 1.9, 0.1], lookEnd: [0.0, 1.9, 0.1] },
-    { start: 7.60, end: 8.55, flash: 0.75, rollStart: -0.20, rollEnd: 0.25, fovStart: 64, fovEnd: 38, camStart: [-5.5, 0.9, 5.8], camEnd: [5.5, 3.2, 5.2], lookStart: [0, 4.5, 1.5], lookEnd: [0, 3.8, 1.5] },
-    { start: 8.55, end: 9.50, flash: 0.80, rollStart: 0.26, rollEnd: -0.16, fovStart: 74, fovEnd: 42, camStart: [0, 3.5, 28.0], camEnd: [0, 4.5, 15.0], lookStart: [0, 4.0, -2.0], lookEnd: [0, 3.5, -1.0] },
-    { start: 9.50, end: 10.45, flash: 0.70, rollStart: -0.28, rollEnd: 0.18, fovStart: 44, fovEnd: 68, camStart: [18.0, 5.5, 12.0], camEnd: [12.0, 8.5, -12.0], lookStart: [5.0, 3.2, -3.0], lookEnd: [0, 3.8, -4.5] },
-    { start: 10.45, end: 11.40, flash: 0.75, rollStart: 0.24, rollEnd: -0.24, fovStart: 68, fovEnd: 36, camStart: [-16.0, 6.5, -12.0], camEnd: [-8.0, 2.2, 14.0], lookStart: [0, 3.8, -4.0], lookEnd: [0, 3.2, 0.0] },
-    { start: 11.40, end: 12.35, flash: 0.85, rollStart: -0.34, rollEnd: 0.08, fovStart: 34, fovEnd: 66, camStart: [-2.0, 9.8, 3.5], camEnd: [2.2, 8.2, 6.5], lookStart: [0, 7.2, 0.5], lookEnd: [0, 5.0, 0.2] },
-    { start: 12.35, end: 13.30, flash: 0.70, rollStart: 0.28, rollEnd: -0.14, fovStart: 70, fovEnd: 40, camStart: [11.5, 1.1, 16.5], camEnd: [7.5, 2.6, 5.5], lookStart: [10.6, 2.0, 1.2], lookEnd: [8.0, 3.0, 0.0] },
-    { start: 13.30, end: 14.25, flash: 0.75, rollStart: -0.22, rollEnd: 0.26, fovStart: 42, fovEnd: 68, camStart: [0, 1.2, 19.0], camEnd: [0, 6.4, 8.5], lookStart: [0, 3.0, 0.0], lookEnd: [0, 4.5, 0.0] },
-    { start: 14.25, end: 15.20, flash: 0.80, rollStart: 0.30, rollEnd: -0.18, fovStart: 72, fovEnd: 38, camStart: [9.0, 2.5, -18.0], camEnd: [-9.0, 3.8, -17.0], lookStart: [0, 3.0, -9.0], lookEnd: [-1.0, 3.2, -9.0] },
-    { start: 15.20, end: 16.15, flash: 0.75, rollStart: -0.26, rollEnd: 0.20, fovStart: 40, fovEnd: 68, camStart: [-15.0, 11.0, 10.0], camEnd: [15.0, 12.0, 9.0], lookStart: [0, 4.0, -3.0], lookEnd: [0, 3.8, -2.0] },
-    { start: 16.15, end: 17.10, flash: 0.80, rollStart: 0.24, rollEnd: -0.10, fovStart: 66, fovEnd: 34, camStart: [-3.5, 2.0, 4.8], camEnd: [0.0, 2.1, 3.2], lookStart: [0, 2.0, 0.1], lookEnd: [0, 2.0, 0.1] },
-    { start: 17.10, end: 18.05, flash: 0.75, rollStart: -0.28, rollEnd: 0.14, fovStart: 38, fovEnd: 70, camStart: [5.0, 0.9, 22.0], camEnd: [-4.5, 3.8, 17.5], lookStart: [2.4, 1.3, 18.2], lookEnd: [0, 3.6, -1.0] },
-    { start: 18.05, end: 19.00, flash: 0.80, rollStart: 0.22, rollEnd: -0.18, fovStart: 72, fovEnd: 46, camStart: [-8.0, 8.5, 20.0], camEnd: [6.0, 6.0, 18.5], lookStart: [0, 3.4, 0.5], lookEnd: [0, 2.8, 0.5] },
-    { start: 19.00, end: 19.95, flash: 0.70, rollStart: -0.18, rollEnd: 0.08, fovStart: 48, fovEnd: 64, camStart: [6.0, 6.0, 18.5], camEnd: [-2.5, 3.0, 17.2], lookStart: [0, 2.8, 0.5], lookEnd: [0, 2.0, 0.2] },
-    { start: 19.95, end: 21.00, flash: 0.65, rollStart: 0.08, rollEnd: 0.0, fovStart: 64, fovEnd: 60, camStart: [-2.5, 3.0, 17.2], camEnd: [0.0, 1.68, 16.5], lookStart: [0, 2.0, 0.2], lookEnd: [0, 1.68, 0.0] }
+    { start: 0.0,  end: 1.5,  flash: 0.48, rollStart: -0.07, rollEnd: 0.0,  fovStart: 64, fovEnd: 46, camStart: [5.2, 1.2, 23.8],  camEnd: [0.8, 2.2, 16.0],  lookStart: [2.4, 1.4, 17.5], lookEnd: [0, 3.8, -1.0] },
+    { start: 1.5,  end: 3.0,  flash: 0.38, rollStart: 0.07,  rollEnd: -0.04, fovStart: 50, fovEnd: 42, camStart: [-7.0, 2.8, 9.5],  camEnd: [6.5, 4.8, 8.6],   lookStart: [0, 3.8, 0.2],    lookEnd: [0, 4.5, 0.0] },
+    { start: 3.0,  end: 4.5,  flash: 0.38, rollStart: -0.06, rollEnd: 0.03, fovStart: 58, fovEnd: 44, camStart: [15.5, 1.4, 15.0], camEnd: [10.4, 2.4, 5.0],  lookStart: [10.6, 2.1, 1.2], lookEnd: [9.4, 2.6, -1.0] },
+    { start: 4.5,  end: 6.0,  flash: 0.40, rollStart: 0.06,  rollEnd: 0.0,  fovStart: 48, fovEnd: 38, camStart: [0, 5.8, 12.2],    camEnd: [0, 5.2, 5.4],     lookStart: [0, 5.2, 0.0],    lookEnd: [0, 5.2, 0.0] },
+    { start: 6.0,  end: 7.5,  flash: 0.38, rollStart: -0.06, rollEnd: 0.02, fovStart: 56, fovEnd: 46, camStart: [-13.8, 1.6, 3.5], camEnd: [-11.8, 7.6, -4.0], lookStart: [-7.8, 4.5, -4.7], lookEnd: [-7.8, 7.8, -4.7] },
+    { start: 7.5,  end: 9.0,  flash: 0.42, rollStart: 0.05,  rollEnd: -0.05, fovStart: 54, fovEnd: 48, camStart: [-9.5, 2.4, -18.5], camEnd: [8.8, 3.8, -17.2], lookStart: [-1.0, 2.8, -9.5], lookEnd: [0.0, 3.4, -9.0] },
+    { start: 9.0,  end: 10.5, flash: 0.42, rollStart: -0.06, rollEnd: 0.04, fovStart: 60, fovEnd: 48, camStart: [15.5, 14.0, -9.0], camEnd: [-12.0, 12.5, 11.0], lookStart: [0, 4.5, -4.0],  lookEnd: [0, 3.5, -2.0] },
+    { start: 10.5, end: 12.0, flash: 0.40, rollStart: 0.06,  rollEnd: 0.0,  fovStart: 46, fovEnd: 36, camStart: [3.4, 2.1, 6.2],   camEnd: [0.5, 2.0, 3.0],   lookStart: [0.6, 1.9, 0.1],  lookEnd: [0.0, 1.9, 0.1] },
+    { start: 12.0, end: 13.5, flash: 0.45, rollStart: -0.05, rollEnd: 0.05, fovStart: 58, fovEnd: 44, camStart: [-5.2, 1.2, 5.8],  camEnd: [5.2, 3.0, 5.2],   lookStart: [0, 4.4, 1.4],    lookEnd: [0, 3.8, 1.4] },
+    { start: 13.5, end: 15.0, flash: 0.45, rollStart: 0.0,   rollEnd: 0.0,  fovStart: 58, fovEnd: 44, camStart: [0, 4.2, 26.8],    camEnd: [0, 3.4, 17.5],    lookStart: [0, 3.8, -2.0],   lookEnd: [0, 3.4, -1.0] },
+    { start: 15.0, end: 16.5, flash: 0.38, rollStart: -0.05, rollEnd: 0.04, fovStart: 52, fovEnd: 46, camStart: [16.5, 6.0, 10.0], camEnd: [12.0, 8.2, -10.0], lookStart: [4.0, 3.4, -3.0], lookEnd: [0, 3.6, -4.5] },
+    { start: 16.5, end: 18.0, flash: 0.38, rollStart: 0.05,  rollEnd: -0.04, fovStart: 52, fovEnd: 46, camStart: [-7.8, 6.8, 13.0], camEnd: [6.8, 5.6, 13.2],  lookStart: [0, 5.2, -1.0],   lookEnd: [0, 3.8, 0.0] },
+    { start: 18.0, end: 19.5, flash: 0.40, rollStart: -0.04, rollEnd: 0.02, fovStart: 54, fovEnd: 58, camStart: [-4.5, 5.2, 19.5], camEnd: [2.2, 3.6, 17.8],  lookStart: [0, 3.0, 0.5],    lookEnd: [0, 2.2, 0.4] },
+    { start: 19.5, end: 21.0, flash: 0.35, rollStart: 0.02,  rollEnd: 0.0,  fovStart: 58, fovEnd: 60, camStart: [2.2, 3.6, 17.8],  camEnd: [0.0, 1.68, 16.5], lookStart: [0, 2.2, 0.4],    lookEnd: [0, 1.68, 0.0] }
   ];
 
   // =========================================================
@@ -307,7 +752,14 @@
         // Transition to Interactive 1st-Person Walk!
         phase = "walk";
         fxLayer.innerHTML = "";
+        photoStage.innerHTML = "";
         container.style.filter = "none";
+        memeTopEl.textContent = "walk towards the house";
+        memeBottomEl.textContent = "Bottom text";
+        memeTopEl.style.color = "#ffffff";
+        memeBottomEl.style.color = "#ffffff";
+        memeTopEl.style.transform = "none";
+        memeBottomEl.style.transform = "none";
         letterboxTop.classList.add("open");
         letterboxBottom.classList.add("open");
         doorArrow.visible = true;
@@ -333,25 +785,27 @@
       const localP = THREE.MathUtils.clamp((t - shot.start) / (shot.end - shot.start), 0, 1);
       const ramp = easeOutExpo(Math.min(1, localP * 1.12));
 
-      // Trigger beat-cut flash + spawn flying text & images
+      // Trigger clean beat-cut flash + occasional hitmarker + meme caption change + 1 photo & 1 caption
       if (shotIdx !== lastShotIndex) {
         lastShotIndex = shotIdx;
-        spawnFlyingChaos(shotIdx % 3 === 0 ? 4 : 2);
+        spawnFlyingChaos(shotIdx);
+        updateMlgMemeText(shotIdx);
+        if (shotIdx % 2 === 1) spawnHitmarker();
         if (shot.flash > 0) {
           cutFlash.style.opacity = String(shot.flash);
           setTimeout(() => {
             cutFlash.style.opacity = "0";
-          }, 70);
+          }, 65);
         }
       }
 
-      // Live audio beat energy drives exaggerated FOV snap-zooms, shake & color punch
+      // Clean beat-synced FOV zoom pump & subtle punch (no messy rainbow spam)
       const beat = Audio.getBeatEnergy(t);
       const baseFov = THREE.MathUtils.lerp(shot.fovStart, shot.fovEnd, ramp);
-      camera.fov = baseFov - beat * 11.5;
+      camera.fov = THREE.MathUtils.clamp(baseFov - beat * 6.5, 32, 72);
       camera.updateProjectionMatrix();
 
-      const beatShake = beat * 0.24;
+      const beatShake = beat * 0.08;
       camera.position.set(
         THREE.MathUtils.lerp(shot.camStart[0], shot.camEnd[0], ramp) + (Math.random() - 0.5) * beatShake,
         THREE.MathUtils.lerp(shot.camStart[1], shot.camEnd[1], ramp) + (Math.random() - 0.5) * beatShake,
@@ -364,13 +818,12 @@
       );
       camera.lookAt(lookTarget);
 
-      // Exaggerated Dutch-angle roll transition + beat kick tilt
+      // Subtle cinematic tilt + beat kick
       const roll = THREE.MathUtils.lerp(shot.rollStart, shot.rollEnd, ramp);
-      camera.rotation.z += roll + beat * 0.08 * (shotIdx % 2 === 0 ? 1 : -1);
+      camera.rotation.z += roll + beat * 0.03 * (shotIdx % 2 === 0 ? 1 : -1);
 
-      // Violent edit color grade & occasional invert flash on peak bass hits
-      const invert = beat > 0.88 && shotIdx % 4 === 0 ? "invert(1) " : "";
-      container.style.filter = `${invert}contrast(${(1.12 + beat * 0.45).toFixed(2)}) saturate(${(1.18 + beat * 0.65).toFixed(2)})`;
+      // Crisp punchy contrast/saturation pop on bass kicks
+      container.style.filter = `contrast(${(1.06 + beat * 0.18).toFixed(2)}) saturate(${(1.1 + beat * 0.24).toFixed(2)})`;
     }
 
     // -------------------------------------------------------
@@ -455,7 +908,9 @@
         doorArrow.visible = false;
         memeOverlay.classList.add("hidden");
         Audio.stopSong();
-        Audio.playExtremeJumpscare();
+        Audio.playHoHoHoChristmas();
+        spawnSantaSwarm(16);
+        lastSantaBurst = now;
         monster.visible = true;
 
         scene.background.setHex(0x040002);
@@ -473,8 +928,13 @@
     // -------------------------------------------------------
     else if (phase === "scare") {
       const s = now - scareStartTime;
+      if (now - lastSantaBurst > 0.18) {
+        lastSantaBurst = now;
+        spawnSantaSwarm(8);
+      }
       if (s >= SCARE_DURATION) {
         phase = "done";
+        fxLayer.innerHTML = "";
         container.style.filter = "none";
         omarJumpscare.style.opacity = "0";
         scareFlash.style.opacity = "0";

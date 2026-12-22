@@ -4,13 +4,20 @@ window.RenkFarm.Audio = (() => {
   const SONG_PATH = encodeURI(
     "assets/X-COOL! (Tiktok Vers Best Part!) - tienanh109, HDN & MC K3[Edit Audio].mp3"
   );
+  const HO_PATH = encodeURI(
+    "assets/Santa Claus Ho Ho Ho Sound Effect (free download).mp3"
+  );
+  const SONG_START_OFFSET = 47.8; // Start right at the violent heavy beat drop
+  const HO_START_OFFSET = 5.1;    // "Ho ho ho! Merry Christmas!"
 
   let audioCtx = null;
   let masterGain = null;
   let songEl = null;
+  let hoPreload = null;
   let analyser = null;
   let freqData = null;
   let fadeRaf = null;
+  let hoTimers = [];
 
   function makeDistortionCurve(amount = 80) {
     const n = 44100;
@@ -63,9 +70,13 @@ window.RenkFarm.Audio = (() => {
         }
       }
     }
-  }
 
-  const SONG_START_OFFSET = 47.8; // Start right at the violent heavy beat drop
+    if (!hoPreload) {
+      hoPreload = new Audio(HO_PATH);
+      hoPreload.preload = "auto";
+      hoPreload.load();
+    }
+  }
 
   function startSong() {
     init();
@@ -151,102 +162,43 @@ window.RenkFarm.Audio = (() => {
     src.start(now);
   }
 
-  function playExtremeJumpscare() {
-    if (!audioCtx || audioCtx.state !== "running") return;
-    const now = audioCtx.currentTime;
-    const dur = 2.4;
+  function spawnHoInstance(offsetSec = HO_START_OFFSET, vol = 1.0) {
+    const a = new Audio(HO_PATH);
+    a.volume = vol;
+    a.currentTime = offsetSec;
+    a.play().catch(() => {});
+  }
 
-    const shaper = audioCtx.createWaveShaper();
-    shaper.curve = makeDistortionCurve(140);
-    shaper.oversample = "2x";
-    shaper.connect(masterGain);
+  function playHoHoHoChristmas() {
+    hoTimers.forEach((id) => clearTimeout(id));
+    hoTimers = [];
 
-    // 1. Sub-Bass Slam
-    const boom = audioCtx.createOscillator();
-    const bGain = audioCtx.createGain();
-    boom.type = "sine";
-    boom.frequency.setValueAtTime(140, now);
-    boom.frequency.exponentialRampToValueAtTime(28, now + 0.75);
-    bGain.gain.setValueAtTime(1.35, now);
-    bGain.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
-    boom.connect(bGain);
-    bGain.connect(masterGain);
-    boom.start(now);
-    boom.stop(now + 1.65);
-
-    // 2. Guttural Distorted Monster Roar
-    const roar = audioCtx.createOscillator();
-    const roarLfo = audioCtx.createOscillator();
-    const roarLfoGain = audioCtx.createGain();
-    const roarGain = audioCtx.createGain();
-    roar.type = "sawtooth";
-    roar.frequency.setValueAtTime(118, now);
-    roar.frequency.exponentialRampToValueAtTime(64, now + dur);
-    roarLfo.frequency.setValueAtTime(42, now);
-    roarLfoGain.gain.setValueAtTime(55, now);
-    roarGain.gain.setValueAtTime(0.55, now);
-    roarGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    roarLfo.connect(roarLfoGain);
-    roarLfoGain.connect(roar.frequency);
-    roar.connect(roarGain);
-    roarGain.connect(shaper);
-    roar.start(now);
-    roarLfo.start(now);
-    roar.stop(now + dur + 0.05);
-    roarLfo.stop(now + dur + 0.05);
-
-    // 3. Piercing Dissonant Shriek Cluster
-    [554, 784, 1108, 1568, 2217].forEach((f, idx) => {
-      const osc = audioCtx.createOscillator();
-      const lfo = audioCtx.createOscillator();
-      const lfoG = audioCtx.createGain();
-      const g = audioCtx.createGain();
-
-      osc.type = idx % 2 === 0 ? "sawtooth" : "square";
-      osc.frequency.setValueAtTime(f * 1.18, now);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.68, now + dur);
-
-      lfo.frequency.setValueAtTime(38 + idx * 14, now);
-      lfoG.gain.setValueAtTime(120 + idx * 45, now);
-
-      g.gain.setValueAtTime(0.36, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-      lfo.connect(lfoG);
-      lfoG.connect(osc.frequency);
-      osc.connect(g);
-      g.connect(shaper);
-
-      osc.start(now);
-      lfo.start(now);
-      osc.stop(now + dur + 0.05);
-      lfo.stop(now + dur + 0.05);
-    });
-
-    // 4. Harsh Screaming Static Burst
-    const len = Math.floor(audioCtx.sampleRate * dur);
-    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = Math.random() * 2 - 1;
+    // 1. Massive Sub-Bass Slam for instant impact
+    if (audioCtx && audioCtx.state === "running") {
+      const now = audioCtx.currentTime;
+      const boom = audioCtx.createOscillator();
+      const bGain = audioCtx.createGain();
+      boom.type = "sine";
+      boom.frequency.setValueAtTime(140, now);
+      boom.frequency.exponentialRampToValueAtTime(32, now + 0.75);
+      bGain.gain.setValueAtTime(1.4, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+      boom.connect(bGain);
+      bGain.connect(masterGain);
+      boom.start(now);
+      boom.stop(now + 1.55);
     }
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = buf;
 
-    const bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(2600, now);
-    bp.frequency.exponentialRampToValueAtTime(900, now + dur);
-    bp.Q.setValueAtTime(0.9, now);
+    // 2. Triple-layered "HO HO HO! MERRY CHRISTMAS!" right at 5.1s for maximum loudness
+    spawnHoInstance(HO_START_OFFSET, 1.0);
+    hoTimers.push(setTimeout(() => spawnHoInstance(HO_START_OFFSET, 1.0), 35));
+    hoTimers.push(setTimeout(() => spawnHoInstance(HO_START_OFFSET, 1.0), 75));
 
-    const nGain = audioCtx.createGain();
-    nGain.gain.setValueAtTime(0.85, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-    noise.connect(bp);
-    bp.connect(nGain);
-    nGain.connect(masterGain);
-    noise.start(now);
+    // 3. Near the end (1.1s -> 2.3s), overlay it over itself a ton of times!
+    const chaosDelays = [1100, 1260, 1400, 1520, 1630, 1730, 1820, 1910, 1990, 2070, 2150, 2230];
+    chaosDelays.forEach((ms) => {
+      hoTimers.push(setTimeout(() => spawnHoInstance(HO_START_OFFSET, 1.0), ms));
+    });
   }
 
   return {
@@ -257,6 +209,6 @@ window.RenkFarm.Audio = (() => {
     stopSong,
     getBeatEnergy,
     playFootstep,
-    playExtremeJumpscare
+    playHoHoHoChristmas
   };
 })();
