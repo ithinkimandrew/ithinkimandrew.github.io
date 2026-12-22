@@ -71,7 +71,18 @@ section{animation-delay:.1s}aside{animation-delay:.2s}.history{animation-delay:.
 #blur{transform:translate3d(0,var(--parallax,0px),0)}
 #wave{transform:translate3d(0,var(--wave-shift,0px),0)}
 }
+
+#visualizer{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:.38;transition:opacity 1s}
+#visualizer::before{content:'';position:absolute;inset:-20%;background:radial-gradient(ellipse at 15% 30%,hsla(var(--hue,145),75%,65%,.45),transparent 45%),radial-gradient(ellipse at 85% 70%,hsla(var(--hue2,110),70%,70%,.4),transparent 46%);filter:blur(35px);animation:drift 14s ease-in-out infinite alternate;animation-play-state:paused}
+#visualizer .bars{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:space-around;height:46vh;gap:1vw;mask-image:linear-gradient(transparent,#000)}
+#visualizer .bars span{flex:1;height:var(--height);border-radius:100px 100px 0 0;background:linear-gradient(to top,hsla(var(--hue,145),70%,45%,.3),transparent);transform-origin:bottom;animation:visualBeat var(--speed) ease-in-out infinite alternate;animation-delay:var(--delay);animation-play-state:paused}
+body.is-playing #visualizer{opacity:.75}
+body.is-playing #visualizer::before,body.is-playing #visualizer .bars span{animation-play-state:running}
+@keyframes visualBeat{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes drift{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){#visualizer::before,#visualizer .bars span{animation:none!important}}
 </style>
+<div id="visualizer" aria-hidden="true"><div class="bars"></div></div>
 <header><b><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v5m6-11v16m7-21v26m7-18v11m6-8v4"/></svg>Andrew’s Stats</b><a href="https://stats.fm/ithinkimandrewc">View stats.fm ↗</a></header>
 <main>
 <section><div id="blur"></div><img id="cover" alt=""><article><label id="state">Checking playback</label><h1 id="song"></h1><p id="artist"></p><div id="meter" hidden><progress aria-label="Track progress"></progress><div class="line"><small id="elapsed"></small><small id="total"></small></div></div></article></section>
@@ -82,6 +93,14 @@ section{animation-delay:.1s}aside{animation-delay:.2s}.history{animation-delay:.
 <script>
 const $=id=>document.getElementById(id)
 
+const visualBars=document.querySelector('#visualizer .bars')
+for(let n=0;n<32;n++){
+ const bar=document.createElement('span')
+ bar.style.setProperty('--height',`${25+65*Math.abs(Math.sin(n*1.7))}%`)
+ bar.style.setProperty('--speed',`${1.1+(n%7)*.17}s`)
+ bar.style.setProperty('--delay',`${-n*.13}s`)
+ visualBars.append(bar)
+}
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)')
 let parallaxPending=false
 function updateParallax(){
@@ -101,7 +120,7 @@ for(let n=0;n<38;n++){
  $('wave').append(bar)
 }
 async function get(path){
- const response=await fetch('https://api.stats.fm/api/v1/users/ithinkimandrewc/'+path,{signal:AbortSignal.timeout(12000)})
+ const response=await fetch('https://api.stats.fm/api/v1/users/ithinkimandrewc/'+path,{signal:AbortSignal.timeout(8000),cache:'no-store'})
  if(!response.ok) throw Error(response.status)
  return response.json()
 }
@@ -116,6 +135,12 @@ function tick(){
  $('elapsed').textContent=clock(pos)
 }
 function show(t,status){
+ document.body.classList.toggle('is-playing',!!playing?.isPlaying)
+ if(t){
+  const hue=110+Array.from(String(t.id||t.name)).reduce((n,c)=>n+c.charCodeAt(0),0)%80
+  document.documentElement.style.setProperty('--hue',hue)
+  document.documentElement.style.setProperty('--hue2',(hue+45)%360)
+ }
  $('state').textContent=status
  $('state').classList.toggle('live',!!playing?.isPlaying)
  $('song').textContent=t?.name||'Nothing playing'
@@ -127,13 +152,16 @@ function show(t,status){
  $('meter').hidden=!playing
  if(playing){$('total').textContent=clock(t.durationMs);tick()}
 }
+let currentInFlight=false
 async function current(){
+ if(currentInFlight)return
+ currentInFlight=true
  try{
  const {item}=await get('streams/current')
  playing=item?.track?item:null
  started=Date.now()
  show(playing?.track||last,playing?playing.isPlaying?'Now playing':'Paused':'Last played')
- }catch{playing=null;show(last,last?'Last played · Offline':'Playback unavailable')}
+ }catch{playing=null;show(last,last?'Last played · Offline':'Playback unavailable')}finally{currentInFlight=false}
 }
 async function historyList(){
  try{
@@ -154,19 +182,20 @@ async function historyList(){
  })
  $('list').replaceChildren(...rows)
  if(!rows.length)$('list').textContent='No recent plays'
- if(!playing&&last)show(last,'Last played')
+ if(!playing&&last&&$('state').textContent==='Checking playback')show(last,'Last played')
  }catch{$('list').textContent='History unavailable. Retrying in a minute.'}
 }
 async function genres(){
  try{$('genre').textContent=(await get('top/genres?range=weeks')).items[0].genre.tag}
  catch{$('genre').textContent='Unavailable'}
 }
-for(const [fn,delay] of [[current,20000],[historyList,60000],[genres,900000],[tick,1000]]){
+for(const [fn,delay] of [[current,5000],[historyList,60000],[genres,900000],[tick,1000]]){
  fn()
  setInterval(()=>{if(!document.hidden)fn()},delay)
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){current();historyList()}})
 </script>
 </html>
+
 
 
