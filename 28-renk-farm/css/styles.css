@@ -46,7 +46,7 @@ canvas {
   opacity: 0;
 }
 
-/* Sound Unlock Prompt (only shown if browser blocks autoplay) */
+/* Blank Comic Sans Start Screen */
 #sound-prompt {
   position: fixed;
   inset: 0;
@@ -54,28 +54,20 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(4px);
+  background: #000000;
   cursor: pointer;
-  transition: opacity 0.25s ease;
 }
 
 #sound-prompt.hidden {
-  opacity: 0;
-  pointer-events: none;
+  display: none;
 }
 
-.sound-pill {
-  background: rgba(18, 22, 30, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+.sound-text {
+  font-family: "Comic Sans MS", "Comic Sans", cursive, sans-serif;
+  font-size: clamp(24px, 4vw, 44px);
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 16px 32px;
-  border-radius: 999px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  padding: 20px;
 }
 
 .meme-text {

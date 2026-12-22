@@ -105,24 +105,15 @@
 
   function beginExperience() {
     if (started) return;
+    Audio.init();
     started = true;
     soundPrompt.classList.add("hidden");
     startTime = performance.now() / 1000;
   }
 
-  Audio.init().then((running) => {
-    if (running) {
-      beginExperience();
-    } else {
-      soundPrompt.classList.remove("hidden");
-      const unlock = () => {
-        Audio.init().then(() => beginExperience());
-      };
-      soundPrompt.addEventListener("click", unlock, { once: true });
-      window.addEventListener("keydown", unlock, { once: true });
-      window.addEventListener("touchstart", unlock, { once: true, passive: true });
-    }
-  });
+  soundPrompt.addEventListener("click", beginExperience, { once: true });
+  window.addEventListener("keydown", beginExperience, { once: true });
+  window.addEventListener("touchstart", beginExperience, { once: true, passive: true });
 
   const lookTarget = new THREE.Vector3();
 
